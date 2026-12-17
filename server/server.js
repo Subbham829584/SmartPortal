@@ -2,7 +2,7 @@ const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
-const connectDB = require("./config/db"); // Make sure this path is correct
+const { connectDB } = require("./config/db"); // Make sure this path is correct
 
 // Load env vars
 dotenv.config();

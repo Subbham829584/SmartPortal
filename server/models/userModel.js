@@ -1,46 +1,31 @@
-const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const { supabase } = require("../config/db");
 
-const userSchema = new mongoose.Schema(
-  {
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    email: {
-      type: String,
-      required: true,
-      unique: true,
-      lowercase: true,
-    },
-    password: {
-      type: String,
-      required: true,
-      minlength: 6,
-    },
-    role: {
-      type: String,
-      enum: ["patient", "doctor", "pharma"],
-      default: "patient",
-    },
+const User = {
+  /**
+   * Find a user by email (case-insensitive).
+   */
+  async findByEmail(email) {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const { data, error } = await supabase
+      .from("users")
+      .select("id, name, email, password, role, created_at")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data;
   },
-  { timestamps: true }
-);
 
-// 🔒 Hash password before saving
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
-});
-
-// 🔑 Method to compare passwords
-userSchema.methods.matchPassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+  /**
+   * Compare a plain-text password with a bcrypt hash.
+   */
+  async matchPassword(enteredPassword, hashedPassword) {
+    return await bcrypt.compare(enteredPassword, hashedPassword);
+  },
 };
-
-const User = mongoose.model("User", userSchema);
 
 module.exports = User;

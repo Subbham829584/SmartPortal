@@ -3,7 +3,7 @@ const jwt = require("jsonwebtoken");
 
 // Generate JWT Token
 const generateToken = (user) => {
-  return jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
+  return jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
     expiresIn: "1d", // default 1 day
   });
 };
@@ -14,7 +14,7 @@ const loginUser = async (req, res) => {
 
   try {
     // Check if user exists
-    const user = await User.findOne({ email });
+    const user = await User.findByEmail(email);
     if (!user) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
@@ -27,14 +27,14 @@ const loginUser = async (req, res) => {
     }
 
     // Check password
-    const isPasswordValid = await user.matchPassword(password);
+    const isPasswordValid = await User.matchPassword(password, user.password);
     if (!isPasswordValid) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
     // Login successful
     res.status(200).json({
-      _id: user._id,
+      _id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
@@ -46,5 +46,4 @@ const loginUser = async (req, res) => {
   }
 };
 
-// ✅ Export login function only
 module.exports = { loginUser };
