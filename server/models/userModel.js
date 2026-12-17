@@ -59,6 +59,40 @@ const User = {
   },
 
   /**
+   * List all registered doctors.
+   */
+  async listDoctors() {
+    const { data, error } = await supabase
+      .from("users")
+      .select("id, name, email, role")
+      .eq("role", "doctor")
+      .order("name", { ascending: true });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data || [];
+  },
+
+  /**
+   * List all registered patients.
+   */
+  async listPatients() {
+    const { data, error } = await supabase
+      .from("users")
+      .select("id, name, email, role")
+      .eq("role", "patient")
+      .order("name", { ascending: true });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data || [];
+  },
+
+  /**
    * Compare a plain-text password with a bcrypt hash.
    */
   async matchPassword(enteredPassword, hashedPassword) {
