@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 
-const LoginPage = () => {
+const LoginPage = ({ onAuthSuccess }) => {
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("patient");
@@ -9,60 +11,53 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
+    const endpoint = isSignUp
+      ? "http://localhost:5000/api/auth/register"
+      : "http://localhost:5000/api/auth/login";
+
+    const payload = isSignUp
+      ? { name, email, password, role }
+      : { email, password, role };
+
     try {
-      const response = await fetch("http://localhost:5000/api/auth/login", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          email,
-          password,
-          role,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        // Login successful
-        console.log("Login successful:", data);
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data));
-
-        // Redirect based on role
-        if (data.role === "patient") {
-          window.location.href = "/patient-dashboard";
-        } else if (data.role === "doctor") {
-          window.location.href = "/doctor-dashboard";
-        } else if (data.role === "pharma") {
-          window.location.href = "/pharmacy-dashboard";
+        if (onAuthSuccess) {
+          onAuthSuccess(data);
         }
       } else {
-        setError(data.message || "Login failed");
+        setError(
+          data.message || (isSignUp ? "Registration failed" : "Login failed")
+        );
       }
-    } catch (error) {
+    } catch (err) {
       setError("Network error. Please try again.");
-      console.error("Login error:", error);
+      console.error(isSignUp ? "Register error:" : "Login error:", err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSignUp = () => {
-    // Navigate to sign up page based on selected role
-    if (role === "patient") {
-      window.location.href = "/signup-patient";
-    } else if (role === "doctor") {
-      window.location.href = "/signup-doctor";
-    } else if (role === "pharmacy") {
-      window.location.href = "/signup-pharmacy";
-    }
+  const handleToggleMode = () => {
+    setError("");
+    setIsSignUp((prev) => !prev);
   };
 
   const roles = [
@@ -145,6 +140,27 @@ const LoginPage = () => {
                 ))}
               </div>
             </div>
+
+            {/* Full Name Field (Sign Up only) */}
+            {isSignUp && (
+              <div className="space-y-2">
+                <label
+                  htmlFor="name"
+                  className="block text-sm font-semibold text-gray-800 tracking-tight text-left"
+                >
+                  Full Name
+                </label>
+                <input
+                  id="name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-4 py-3.5 border border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-50 outline-none transition-all duration-200 placeholder:text-gray-400 bg-white shadow-sm text-left"
+                  placeholder="Enter your full name"
+                  required
+                />
+              </div>
+            )}
 
             {/* Email Field */}
             <div className="space-y-2">
@@ -279,15 +295,21 @@ const LoginPage = () => {
               onMouseDown={(e) => (e.target.style.backgroundColor = "#1e40af")}
               onMouseUp={(e) => (e.target.style.backgroundColor = "#1d4ed8")}
             >
-              {loading ? "SIGNING IN..." : "SIGN IN"}
+              {loading
+                ? isSignUp
+                  ? "CREATING ACCOUNT..."
+                  : "SIGNING IN..."
+                : isSignUp
+                  ? "CREATE ACCOUNT"
+                  : "SIGN IN"}
             </motion.button>
 
-            {/* Sign Up Button */}
+            {/* Sign Up / Back to Sign In Toggle Button */}
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               type="button"
-              onClick={handleSignUp}
+              onClick={handleToggleMode}
               className="w-full text-[#2563eb] border py-3 rounded-lg font-medium transition-colors shadow-sm"
               style={{
                 backgroundColor: "#ffffff",
@@ -315,7 +337,7 @@ const LoginPage = () => {
                 e.target.style.color = "#1d4ed8";
               }}
             >
-              SIGN UP
+              {isSignUp ? "BACK TO SIGN IN" : "SIGN UP"}
             </motion.button>
 
             {/* Divider */}
